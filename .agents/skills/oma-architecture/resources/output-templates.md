@@ -16,6 +16,14 @@ graph LR
 
 Skip the diagram for non-structural decisions (e.g., a versioning policy).
 
+The Mermaid block is the text SSOT. When the upstream `archify` skill resolves per `_shared/conditional/diagram-engine.md`, additionally derive an interactive artifact and link it directly under the Mermaid block:
+
+```md
+Interactive: [adr-<topic>.archify.html](./adr-<topic>.archify.html)
+```
+
+Never replace the Mermaid block with the link — readers of the Markdown (and git diffs) must not depend on the HTML.
+
 ## Recommendation Template
 
 ```md

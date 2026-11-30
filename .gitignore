@@ -12,3 +12,6 @@ apps/ext/artifacts/
 .agents/backup/
 docs/plans/
 .migration-backup/
+
+.agents/oma-config.local.yaml
+.qwen/tmp/
