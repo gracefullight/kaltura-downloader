@@ -1,0 +1,26 @@
+amends "package://github.com/jdx/hk/releases/download/v2.16.0/hk@2.16.0#/Config.pkl"
+
+steps {
+  ["biome"] {
+    glob = "**/*"
+    check = "bunx biome check --no-errors-on-unmatched {{files}}"
+    fix = "bunx biome check --write --unsafe --no-errors-on-unmatched {{files}}"
+  }
+}
+
+hooks {
+  ["commit-msg"] {
+    steps {
+      ["co-author"] {
+        check = ".githooks/commit-msg \"{{commit_msg_file}}\""
+      }
+    }
+  }
+  ["pre-push"] {
+    steps {
+      ["test"] {
+        check = "bun run test"
+      }
+    }
+  }
+}
