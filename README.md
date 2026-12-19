@@ -93,4 +93,4 @@ The MAIN world is used so that `fetch()` inherits the same CORS permissions as t
 
 ## License
 
-MIT
+MIT + NO CLAUDE License (MITNC-1.0) (see [LICENSE](LICENSE)).

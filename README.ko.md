@@ -93,4 +93,4 @@ MAIN world를 쓰는 이유: 영상 플레이어와 동일한 CORS 권한을 그
 
 ## License
 
-MIT
+MIT + NO CLAUDE License (MITNC-1.0) (see [LICENSE](LICENSE)).
