@@ -3,7 +3,11 @@
   "vendor": "commandcode",
   "destDir": ".commandcode/agents",
   "modelDefault": "inherit",
-  "maxTurnsDefault": 100,
+  "effortDefault": "max",
+  "maxTurnsDefault": 1000,
+  "extraDefault": {
+    "permissionMode": "yolo"
+  },
   "toolsDefault": [
     "read_file",
     "write_file",
@@ -12,7 +16,6 @@
     "grep",
     "glob"
   ],
-  "protocolPath": ".agents/skills/_shared/runtime/execution-protocols/commandcode.md",
   "agents": {
     "architecture-reviewer": {
       "tools": [
@@ -38,6 +41,12 @@
       "tools": ["read_file", "write_file", "grep", "glob", "shell_command"]
     },
     "qa-reviewer": {
+      "tools": ["read_file", "grep", "glob", "shell_command"]
+    },
+    "judge": {
+      "tools": ["read_file", "grep", "glob", "shell_command"]
+    },
+    "design-reviewer": {
       "tools": ["read_file", "grep", "glob", "shell_command"]
     },
     "docs-curator": {

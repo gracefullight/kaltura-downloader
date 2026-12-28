@@ -62,7 +62,7 @@ Use the relevant recovery steps. If required information or authority is missing
 **Symptoms**: "It's slow" but no clear metric
 
 1. Establish baseline: measure current response time / render time
-2. Backend: enable SQL query logging, count queries, check `EXPLAIN ANALYZE`
+2. Backend: enable SQL query logging, count queries, check `EXPLAIN ANALYZE` (it runs the statement: plain `EXPLAIN` for one that writes)
 3. Frontend: run Lighthouse, check React DevTools Profiler
 4. Mobile: use Flutter DevTools performance tab
 5. Profile before fixing; never optimize without data
@@ -77,18 +77,10 @@ Use the relevant recovery steps. If required information or authority is missing
 2. Try: integration test instead of unit test
 3. If truly untestable: document the manual reproduction steps
 4. Add a comment in code explaining why the fix is correct
-5. State in `unresolved` why an automated test is not feasible
+5. State in the claim why an automated test is not feasible: in `unresolved` if an acceptance criterion asks for that test, otherwise in `notes`
 
 ---
 
-## Rate Limit / Quota / Memory Fallback
+## Rate Limit, Workflow State, Repeated Failures
 
-Same as the backend playbook: see `../../oma-backend/resources/error-playbook.md` §"Rate Limit / Quota Error (LLM runtime)" and §"Workflow State Unavailable".
-
----
-
-## General Principles
-
-- **After 3 failures**: If same approach fails 3 times, must try a different method
-- **Blocked**: If a missing fact or a repeated failure stops progress, save current state and report `blocked` with the cause in `unresolved`
-- **Another owner's code**: In an orchestrated run with assigned ownership, record the issue for its owner instead of modifying it
+Follow `../../_shared/core/runtime-errors.md`. In a standalone run, fix the root cause where it lives (§Bug Is in Another Agent's Domain).

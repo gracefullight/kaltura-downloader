@@ -1,4 +1,3 @@
-#!/usr/bin/env bun
 /**
  * oh-my-agent — Skill Route Recorder
  *
@@ -20,37 +19,33 @@
  * `skills/<name>/SKILL.md`. Only skills present in `.agents/skills/` count.
  *
  * Events go to the L1 session that owns this work: the active main workflow
- * session when it belongs to this vendor session or has recent non-boundary
- * activity, otherwise a per-vendor-session `skill-routing` session (category
- * `routing`). Prompt text is never recorded — only matched trigger keywords.
+ * session when it belongs to this vendor session, otherwise a
+ * per-vendor-session `skill-routing` session (category `routing`). An agent that
+ * OMA started works for the main session. Prompt text is never recorded — only
+ * matched trigger keywords.
  *
  * Never blocks and never injects context; every failure is swallowed.
  */
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { agyConversationId, agyProjectDir } from "./agy-input.ts";
+import { isWorkflowFolder } from "./fs-utils.ts";
 import { omaHome } from "./oma-home.ts";
-import { emitEvent as appendStateEvent } from "./state-core.ts";
 import {
-  createSessionId,
-  emitEvent,
-  type OmaEvent,
-  readEvents,
-  vendorHomePayload,
-} from "./state-emit.ts";
-import {
+  emitEvent as appendStateEvent,
   atomicWriteJson,
   claimActiveSession,
+  createSessionId,
+  type OmaEvent,
+  readEvents,
   readIndex,
-} from "./state-marker.ts";
+  vendorHomePayload,
+} from "./state-core.ts";
+import { emitEvent } from "./state-emit.ts";
 import type { HandlerCtx, HandlerResult, HookInput, Vendor } from "./types.ts";
-import { detectVendorFromInput, getProjectDir } from "./vendor-detect.ts";
 
 export type SkillRouteSource =
-  | "user-explicit"
-  | "hook-trigger"
-  | "model-description";
+  "user-explicit" | "hook-trigger" | "model-description";
 
 export type SkillRouteStage = "suggested" | "loaded";
 
@@ -68,7 +63,7 @@ export interface SkillRoute {
 export const ROUTING_WORKFLOW = "skill-routing";
 export const ROUTING_CATEGORY = "routing";
 
-/** Mirrors keyword-detector's L1 liveness window (persistent-mode STALE_HOURS). */
+/** Mirrors keyword-detector's L1 liveness window. */
 export const ROUTE_LIVE_TTL_MS = 2 * 60 * 60 * 1000;
 
 /** Per-vendor-session route memory survives a long working session. */
@@ -134,10 +129,10 @@ function isEnded(events: OmaEvent[]): boolean {
 /**
  * Whether a main workflow session should receive routing events.
  *
- * state-boundary appends a `boundary` event to the active main session on
- * every vendor session start, which keeps an abandoned session looking fresh.
- * So freshness is judged on non-boundary events only, and a session created
- * by this very vendor session is always ours.
+ * A session belongs to the vendor session that created it, however active it
+ * is. Without a known creator its recent activity decides, and `boundary`
+ * events do not count: state-boundary appends one to the active main session on
+ * every vendor session start, also to an abandoned one.
  */
 export function isMainSessionForRouting(
   events: OmaEvent[],
@@ -146,8 +141,10 @@ export function isMainSessionForRouting(
 ): boolean {
   if (events.length === 0 || isEnded(events)) return false;
   if (vendorSid && vendorSid !== "unknown") {
-    const created = events.find((event) => event.kind === "session.created");
-    if (created?.vendorSid === vendorSid) return true;
+    const owner = events.find(
+      (event) => event.kind === "session.created",
+    )?.vendorSid;
+    if (owner && owner !== "unknown") return owner === vendorSid;
   }
   for (let i = events.length - 1; i >= 0; i--) {
     const event = events[i];
@@ -245,9 +242,11 @@ export async function resolveRouteSid(
   const index = readIndex(projectDir);
 
   const main = index.active.main;
+  // An agent that OMA started has a chat id of its own but no work of its own.
+  const chat = process.env.OMA_EXECUTION_STATE ? undefined : vendorSid;
   if (
     main &&
-    isMainSessionForRouting(readEvents(projectDir, main), vendorSid, now)
+    isMainSessionForRouting(readEvents(projectDir, main), chat, now)
   ) {
     return main;
   }
@@ -381,7 +380,10 @@ export function knownSkillNames(
       for (const entry of readdirSync(skillsDir, { withFileTypes: true })) {
         if (entry.name.startsWith("_")) continue;
         if (!entry.isDirectory() && !entry.isSymbolicLink()) continue;
-        if (existsSync(join(skillsDir, entry.name, "SKILL.md"))) {
+        if (
+          existsSync(join(skillsDir, entry.name, "SKILL.md")) &&
+          !isWorkflowFolder(skillsDir, entry.name)
+        ) {
           names.add(entry.name);
         }
       }
@@ -472,13 +474,15 @@ const READ_PATH_KEYS = [
 
 /**
  * Shell tools across vendors (lowercased): Claude / Kimi / Copilot `Bash`,
+ * Claude on Windows also `PowerShell`,
  * Cursor `Shell` (opencode 2.x `shell`), Qwen `run_shell_command`, Antigravity `run_command`, Codex
  * `exec_command`, Grok `run_terminal_command` (internal id
  * `run_terminal_cmd`), Kiro `execute_bash`, Command Code `shell_command`
  * (`command` plus optional `args[]`).
  */
-const SHELL_TOOLS = new Set([
+export const SHELL_TOOLS: ReadonlySet<string> = new Set([
   "bash",
+  "powershell",
   "shell",
   "run_shell_command",
   "run_command",
@@ -635,57 +639,4 @@ export async function run(
     ],
   );
   return null;
-}
-
-// ── Standalone entry (direct bun invocation / vendor hook subprocess) ──
-
-async function main() {
-  const raw = readFileSync(0, "utf-8");
-  let parsed: Record<string, unknown>;
-  try {
-    parsed = JSON.parse(raw) as Record<string, unknown>;
-  } catch {
-    process.exit(0);
-  }
-
-  const toolCall = parsed.toolCall as
-    | { name?: unknown; args?: unknown }
-    | undefined;
-  // Bridges spawn this script directly (pi from `.pi/extensions/oma/`); the
-  // shared detector maps script path, payload shape, and env to the vendor.
-  const vendor: Vendor = detectVendorFromInput(
-    parsed,
-    "tool",
-    import.meta.filename,
-  );
-  const isAgy = vendor === "antigravity";
-  const projectDir = isAgy
-    ? agyProjectDir(parsed) || ((parsed.cwd as string | undefined) ?? "")
-    : getProjectDir(vendor, parsed);
-  const sid = isAgy
-    ? (agyConversationId(parsed) ?? undefined)
-    : ((parsed.session_id as string | undefined) ??
-      (parsed.sessionId as string | undefined));
-  const toolName = isAgy
-    ? String(toolCall?.name ?? "")
-    : String(parsed.tool_name ?? parsed.toolName ?? "");
-  const toolInput = (
-    isAgy ? toolCall?.args : (parsed.tool_input ?? parsed.toolInput)
-  ) as Record<string, unknown> | undefined;
-
-  await run(
-    {
-      kind: "post_tool",
-      toolName,
-      toolInput: toolInput ?? {},
-      cwd: projectDir,
-    },
-    { vendor, cwd: projectDir, sid },
-  );
-  if (isAgy) console.log("{}");
-  process.exit(0);
-}
-
-if (import.meta.main) {
-  main().catch(() => process.exit(0));
 }

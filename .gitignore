@@ -15,3 +15,5 @@ docs/plans/
 
 .agents/oma-config.local.yaml
 .qwen/tmp/
+
+.commandcode/settings.local.json
