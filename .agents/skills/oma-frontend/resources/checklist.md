@@ -3,11 +3,6 @@
 Check the items that apply to the change before handoff. An item that names a command or tool is a check to select: run it only when the user or the active workflow requires it, and otherwise report it as not verified.
 
 ## Next.js 16 Conventions
-- [ ] Request-proxy/auth-gate file is named `proxy.ts` (NOT `middleware.ts`) and exports `proxy` (NOT `middleware`)
-<!-- oma-docs:ignore-start -->
-- [ ] Do NOT flag `src/proxy.ts` as dead code or recommend renaming to `middleware.ts`; `proxy.ts` is the canonical Next.js 16+ convention
-<!-- oma-docs:ignore-end -->
-- [ ] Config flags use the `Proxy` form (e.g. `skipProxyUrlNormalize`), not the legacy `Middleware` form
 - [ ] `<Link>` prefetch follows the project's policy; a link that deviates from it carries an inline reason
 
 ## TypeScript
@@ -16,10 +11,10 @@ Check the items that apply to the change before handoff. An item that names a co
 - [ ] No TypeScript errors (the check is the project's configured `typecheck` command; preserve framework checks and the selected TypeScript 7/native-preview executable)
 
 ## Styling
-- [ ] Tailwind CSS only (no inline styles, no CSS modules)
+- [ ] Changed styles follow the project’s styling convention
 - [ ] Responsive at the task's target breakpoints (default set in `../../../rules/frontend.md` §Performance: 320px, 768px, 1024px, 1440px)
 - [ ] Dark mode supported (if project uses it)
-- [ ] No hardcoded colors (use Tailwind theme tokens)
+- [ ] No hardcoded colors (use project theme tokens)
 
 ## Accessibility (WCAG 2.2 AA)
 - [ ] Semantic HTML elements (`<nav>`, `<main>`, `<button>`)
@@ -30,19 +25,11 @@ Check the items that apply to the change before handoff. An item that names a co
 - [ ] Focus indicators visible
 
 ## UX States
+- [ ] In each record lookup table, entering a search term or applying a filter directly above the table narrows the displayed rows.
 - [ ] Loading state (skeleton or spinner)
 - [ ] Error state (user-friendly message + retry action)
 - [ ] Empty state (helpful message + CTA)
 - [ ] Optimistic updates where appropriate
-
-## Recommended product-interface review (advisory)
-
-For new or substantially changed admin consoles, dashboards, SaaS product UI,
-and internal tools, recommend `oma-design` with Interface Design
-`design-review` using [product-interface-review.md](../../oma-design/resources/product-interface-review.md).
-Record `completed`, `recommended-not-run` with a reason, or `not-applicable`.
-An unavailable or omitted advisory review does not block completion; the task's
-required functional, responsive, and accessibility checks still apply.
 
 ## Deferred / Stub Markers (transparency)
 - [ ] Every deferred external integration is wrapped in `// TODO(oma-deferred): <vendor or feature>`
@@ -59,8 +46,8 @@ React 19 + recent `eslint-plugin-react-hooks` flag these as hard errors that bre
 - [ ] No prop-mirroring via effect: `useEffect(() => setX(derive(props)))` is always a bug; compute `x` in the render body or memoize.
 
 ## State Placement
-- [ ] Every prop added or extended in this change was traced to its owner; no chain crosses 3 or more component boundaries through forward-only intermediates (`../../../rules/frontend.md` §Core Rules 7)
-- [ ] A chain at the limit was resolved by composition, TanStack Query / nuqs, or the project's Jotai/Zustand state — not deepened; a newly added state library is reported in the handoff
+- [ ] Every prop added or extended in this change was traced across files along the whole value path from owner to reader; no chain crosses 3 or more component boundaries through forward-only intermediates (`../../../rules/frontend.md` §Core Rules 7)
+- [ ] A chain at the limit uses the first applicable strategy: (1) TanStack Query / nuqs read directly where consumed; (2) composition through `children` or slots; (3) only when composition does not fit, project Jotai atoms / Zustand for genuine shared client state. Server/URL state stays out of client stores; all three strategies are not required; the chain was not deepened; a newly added state library is reported in the handoff
 - [ ] No new React Context for shared state
 
 ## Performance

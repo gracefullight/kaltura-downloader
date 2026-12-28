@@ -1,16 +1,5 @@
 {
   "mcpServers": {
-    "serena": {
-      "command": "oma",
-      "args": [
-        "bridge",
-        "--context",
-        "oma"
-      ],
-      "env": {
-        "SERENA_LOG_LEVEL": "info"
-      }
-    },
     "chrome-devtools": {
       "command": "npx",
       "args": [
@@ -18,6 +7,13 @@
         "chrome-devtools-mcp@latest",
         "--no-usage-statistics",
         "--isolated"
+      ]
+    },
+    "oma-code": {
+      "type": "stdio",
+      "command": "oma-code",
+      "args": [
+        "mcp"
       ]
     }
   }

@@ -2,7 +2,7 @@
 
 ## 1) Planning
 
-1. Read the effective `scm` configuration (`conventional_commits`, `branching_strategy`, `require_pr_for_default_branch`, `co_author`, `forbidden_patterns`, `allowed_exceptions`) and the repository's documented process (`CONTRIBUTING.md`, `README`, release docs).
+1. Read the effective `scm` configuration (`conventional_commits`, `branching_strategy`, `require_pr_for_default_branch`, `co_author`, `forbidden_patterns`, `allowed_exceptions`, `merge_invariants`) and the repository's documented process (`CONTRIBUTING.md`, `README`, release docs).
 2. If neither states the process, infer it from branch and tag history; state assumptions.
 3. Confirm **branching model** and whether **force-push** on shared branches is allowed (default: not without explicit approval).
 
@@ -27,10 +27,10 @@
 ## 5) Verification & audit
 
 1. Required CI and `merge_group` when merge queue applies.
-2. Never stage/commit secrets (`.env`, keys, raw tokens). Filename patterns from the effective `scm` configuration `forbidden_patterns` are enforced mechanically by the `scm-guard` PreToolUse hook; for content-level leaks (tokens hardcoded in ordinary source files), run a scanner when available (`gitleaks protect --staged`, `trufflehog git`) before large or unfamiliar commits.
+2. Never stage/commit secrets (`.env`, keys, raw tokens). Filename patterns from the effective `scm` configuration `forbidden_patterns` are enforced mechanically by the `scm-guard` PreToolUse hook for `git add` (folders and `-A` included) and `git commit -a`; `*.env.schema` (Varlock) holds no values and is always allowed; for content-level leaks (tokens hardcoded in ordinary source files), run a scanner when available (`gitleaks git --pre-commit --staged --redact`, `trufflehog git file://. --since-commit HEAD`) before large or unfamiliar commits.
 3. Call out signed-commit expectations when the org cares about verification badges.
 4. CODEOWNERS: apply the checks in `codeowners-playbook.md`.
 
 ## 6) Onboarding risk scan (optional)
 
-When joining or inheriting a repository, run the scans in `onboarding-risk-signals.md` before major changes. That file states the lookback window, heuristics, and caveats.
+When joining or inheriting a repository, run the scans that `onboarding-risk-signals.md` names before major changes. It says how to read them and which caveats to report.

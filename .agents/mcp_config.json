@@ -1,18 +1,10 @@
 {
   "mcpServers": {
-    "context7": {
-      "serverUrl": "https://mcp.context7.com/mcp"
-    },
-    "serena": {
-      "command": "oma",
+    "oma-code": {
+      "command": "oma-code",
       "args": [
-        "bridge",
-        "--context",
-        "oma"
-      ],
-      "env": {
-        "SERENA_LOG_LEVEL": "info"
-      }
+        "mcp"
+      ]
     },
     "aside": {
       "command": "aside",
